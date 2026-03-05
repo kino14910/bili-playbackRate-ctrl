@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./options.css" />
+</head>
+
+<body>
+    <div class="container">
+
+        <h1>播放控制设置</h1>
+
+        <div class="card">
+            <div class="form-group">
+                <label for="triggerKey">触发按键（如 "x", "ArrowUp"）</label>
+                <input type="text" id="triggerKey" placeholder="非数字字母按键可以自行搜索">
+            </div>
+
+            <div class="form-group">
+                <label for="customSpeed">自定义倍速</label>
+                <input type="number" id="customSpeed" step="0.1" min="0.1" max="16" value="1.5">
+            </div>
+
+            <div class="form-group">
+                <label>倍速模式</label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="speedMode" value="custom" checked>
+                        使用自定义倍速
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="speedMode" value="double">
+                        使用原速的 2 倍
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>倍速按钮列表 (逗号分隔)</label>
+            <input type="text" id="speedList" placeholder="0.5,1,1.5,2,3,4,8">
+        </div>
+
+        <button id="save" class="button">保存设置</button>
+        <div id="status" class="status"></div>
+    </div>
+
+    <script src="options.js" type="module"></script>
+</body>
+
+</html>

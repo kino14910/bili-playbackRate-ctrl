@@ -1,0 +1,112 @@
+:root {
+    --md-sys-color-primary: #6750a4;
+    --md-sys-color-on-primary: #ffffff;
+    --md-sys-color-surface: #ffffff;
+    --md-sys-color-on-surface: #1c1b1f;
+    --md-sys-color-surface-variant: #e7e0ec;
+    --md-sys-color-on-surface-variant: #49454f;
+    --md-sys-color-outline: #79747e;
+    --md-sys-shape-corner-medium: 12px;
+    --md-sys-shape-corner-extra-large: 28px;
+    --md-sys-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --md-sys-color-surface: #1c1b1f;
+        --md-sys-color-on-surface: #e6e1e5;
+        --md-sys-color-surface-variant: #49454f;
+        --md-sys-color-on-surface-variant: #cac4d0;
+        --md-sys-color-outline: #938f99;
+    }
+}
+
+body {
+    width: 20rem;
+    margin: 0 auto;
+    padding: 24px 16px;
+    font-family: "Google Sans", system-ui, sans-serif;
+    color: var(--md-sys-color-on-surface);
+    background: var(--md-sys-color-surface);
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+}
+
+h1 {
+    font-size: 22px;
+    font-weight: 500;
+    margin: 0 0 24px;
+}
+
+.card {
+    background: var(--md-sys-color-surface);
+    border-radius: var(--md-sys-shape-corner-medium);
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--md-sys-elevation-1);
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+input[type="text"],
+input[type="number"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--md-sys-color-outline);
+    border-radius: 4px;
+    background: var(--md-sys-color-surface-variant);
+    color: var(--md-sys-color-on-surface);
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+.radio-group {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.radio-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.radio-option input {
+    accent-color: var(--md-sys-color-primary);
+}
+
+.button {
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    border: none;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: var(--md-sys-elevation-1);
+}
+
+.button:hover {
+    box-shadow: 0 2px 6px rgba(103, 80, 164, 0.3);
+}
+
+.status {
+    margin-top: 16px;
+    min-height: 20px;
+    color: var(--md-sys-color-primary);
+    font-size: 14px;
+}
