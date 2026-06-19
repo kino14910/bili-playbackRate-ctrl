@@ -3,6 +3,8 @@ const DEFAULT_CONFIG = {
   customSpeed: 3.0,
   speedMode: 'custom', // 'custom' 或 'double'
   speedList: '0.5, 1.0, 1.5, 2.0, 4.0, 8.0',
+  skipTriggerKey: 'd',
+  skipSeconds: 90,
 }
 
 function saveOptions() {
@@ -17,6 +19,12 @@ function saveOptions() {
     speedList:
       document.getElementById('speedList').value.trim() ||
       DEFAULT_CONFIG.speedList,
+    skipTriggerKey:
+      document.getElementById('skipTriggerKey').value.trim() ||
+      DEFAULT_CONFIG.skipTriggerKey,
+    skipSeconds:
+      parseInt(document.getElementById('skipSeconds').value, 10) ||
+      DEFAULT_CONFIG.skipSeconds,
   }
 
   chrome.storage.sync.set(config, () => {
@@ -30,6 +38,8 @@ function restoreOptions() {
     document.getElementById('triggerKey').value = items.triggerKey
     document.getElementById('customSpeed').value = items.customSpeed
     document.getElementById('speedList').value = items.speedList
+    document.getElementById('skipTriggerKey').value = items.skipTriggerKey
+    document.getElementById('skipSeconds').value = items.skipSeconds
     document.querySelector(
       `input[name="speedMode"][value="${items.speedMode}"]`,
     ).checked = true

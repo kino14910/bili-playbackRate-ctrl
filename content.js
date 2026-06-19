@@ -9,6 +9,9 @@ let speedList = [0.5, 1.0, 1.5, 2.0, 4.0, 8.0]
 let rightClickActive = false
 let rightClickPreRate = 1
 
+let skipTriggerKey = 'v'
+let skipSeconds = 90
+
 function getPlaybackConfig() {
   return new Promise(resolve => {
     chrome.storage.sync.get(
@@ -17,6 +20,8 @@ function getPlaybackConfig() {
         customSpeed: 3.0,
         speedMode: 'custom',
         speedList: '0.5, 1.0, 1.5, 2.0, 4.0, 8.0',
+        skipTriggerKey: 'd',
+        skipSeconds: 90,
       },
       items => {
         const list = items.speedList
@@ -29,6 +34,8 @@ function getPlaybackConfig() {
           speed: items.customSpeed,
           speedMode: items.speedMode,
           speedList: list,
+          skipTriggerKey: items.skipTriggerKey,
+          skipSeconds: items.skipSeconds,
         })
       },
     )
@@ -40,6 +47,8 @@ getPlaybackConfig().then(config => {
   speed = config.speed
   speedMode = config.speedMode
   speedList = config.speedList
+  skipTriggerKey = config.skipTriggerKey
+  skipSeconds = config.skipSeconds
 })
 
 function getVideo() {
@@ -65,6 +74,13 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
     getPlaybackConfig().then(config => {
       speedList = config.speedList
       initMenu(document.querySelector('.bpx-player-ctrl-playbackrate-menu'))
+    })
+  }
+
+  if (changes.skipTriggerKey || changes.skipSeconds) {
+    getPlaybackConfig().then(config => {
+      skipTriggerKey = config.skipTriggerKey
+      skipSeconds = config.skipSeconds
     })
   }
 })
@@ -157,6 +173,69 @@ addEventListener('blur', () => {
     rightClickActive = false
     setSpeed(rightClickPreRate)
   }
+})
+
+// ========== 一键跳过功能 ==========
+
+function injectSnackbarStyles() {
+  if (document.getElementById('bili-skip-snackbar-style')) return
+  const style = document.createElement('style')
+  style.id = 'bili-skip-snackbar-style'
+  style.textContent = `
+    .bili-skip-snackbar {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #323232;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: "Google Sans", system-ui, sans-serif;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 100000;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+      user-select: none;
+    }
+    .bili-skip-snackbar.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  `
+  document.head.appendChild(style)
+}
+
+function showSnackbar(text) {
+  injectSnackbarStyles()
+  let el = document.getElementById('bili-skip-snackbar')
+  if (!el) {
+    el = document.createElement('div')
+    el.id = 'bili-skip-snackbar'
+    el.className = 'bili-skip-snackbar'
+    document.body.appendChild(el)
+  }
+  el.textContent = text
+  el.classList.remove('show')
+  // 触发 reflow 以重启动画
+  void el.offsetWidth
+  el.classList.add('show')
+  clearTimeout(el._timer)
+  el._timer = setTimeout(() => el.classList.remove('show'), 2000)
+}
+
+addEventListener('keydown', e => {
+  if (e.key !== skipTriggerKey) return
+
+  const video = getVideo()
+  if (!video) return
+
+  const newTime = Math.min(video.currentTime + skipSeconds, video.duration || Infinity)
+  video.currentTime = newTime
+
+  showSnackbar(`⏩ 已跳过 ${skipSeconds}s`)
 })
 
 function waitMenu() {
