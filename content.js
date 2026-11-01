@@ -1,13 +1,22 @@
-let prePlaybackRate = 1
+const ACCEL_DELAY = 400
+
 let quicker = false
+let keyBaseRate = null
 let pressTimer = null
+let restoreTimer = null
 let toggleKey = 'ArrowRight'
 let speed = 3.0
 let speedMode = 'custom'
 let speedList = [0.5, 1.0, 1.5, 2.0, 4.0, 8.0]
 
-let rightClickActive = false
-let rightClickPreRate = 1
+// 当前加速前的真实倍速，null 表示当前没有加速
+let accelBaseRate = null
+let mouseAccel = false
+
+// 扩展锁定的目标倍速，一直生效：B 站播放器自身也会改写倍速（长按倍速、内部状态恢复），
+// 任何外部改写都会被改回这个值，保证松手后不会停在被 B 站写成的倍速上
+let lockedRate = null
+let lockedVideo = null
 
 let skipTriggerKey = 'v'
 let skipSeconds = 90
@@ -55,9 +64,88 @@ function getVideo() {
   return document.querySelector('video')
 }
 
-function setSpeed(rate) {
+function applyRate(video, rate) {
+  if (Math.abs(video.playbackRate - rate) > 0.01) video.playbackRate = rate
+  // B 站的 setPlaybackRate 会同时改写 defaultPlaybackRate，媒体重载后倍速会回到它
+  if (Math.abs(video.defaultPlaybackRate - rate) > 0.01) {
+    video.defaultPlaybackRate = rate
+  }
+}
+
+function lockRate(rate) {
   const video = getVideo()
-  if (video) video.playbackRate = rate
+  if (!video) return
+  lockedRate = rate
+  lockedVideo = video
+  applyRate(video, rate)
+}
+
+function unlockRate() {
+  lockedRate = null
+  lockedVideo = null
+}
+
+addEventListener(
+  'ratechange',
+  e => {
+    const video = getVideo()
+    if (!video || e.target !== video || lockedRate === null) return
+    if (lockedVideo !== video) {
+      unlockRate()
+      return
+    }
+    applyRate(video, lockedRate)
+  },
+  true,
+)
+
+function startAccel(base) {
+  const video = getVideo()
+  if (!video) return false
+
+  clearTimeout(pressTimer)
+  clearTimeout(restoreTimer)
+  pressTimer = null
+  restoreTimer = null
+
+  // 上一次加速若没收到结束事件（如松手时指针已在窗口外），先恢复原始倍速，
+  // 否则会把加速后的倍速当成新的原始倍速
+  if (accelBaseRate !== null) {
+    base = accelBaseRate
+    stopAccel()
+  }
+  if (typeof base !== 'number') base = video.playbackRate
+
+  accelBaseRate = base
+  video.play()
+  lockRate(speedMode === 'custom' ? speed : base * 2)
+  return true
+}
+
+function stopAccel() {
+  mouseAccel = false
+  if (accelBaseRate === null) return
+
+  const base = accelBaseRate
+  accelBaseRate = null
+  lockRate(base)
+}
+
+function cancelAccel() {
+  quicker = false
+  clearTimeout(pressTimer)
+  clearTimeout(restoreTimer)
+  pressTimer = null
+  restoreTimer = null
+  stopAccel()
+}
+
+function setUserSpeed(rate) {
+  clearTimeout(restoreTimer)
+  restoreTimer = null
+  mouseAccel = false
+  accelBaseRate = null
+  lockRate(rate)
 }
 
 chrome.storage.onChanged.addListener((changes, namespace) => {
@@ -85,31 +173,44 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
   }
 })
 
-addEventListener('keydown', e => {
-  if (e.key !== toggleKey) return
-  if (quicker || pressTimer) return
+addEventListener(
+  'keydown',
+  e => {
+    if (e.key !== toggleKey) return
+    if (quicker || pressTimer) return
 
-  prePlaybackRate = getVideo().playbackRate
-  quicker = true
+    const video = getVideo()
+    if (!video) return
 
-  pressTimer = setTimeout(() => {
-    getVideo().play()
-    setSpeed(speedMode === 'custom' ? speed : prePlaybackRate * 2)
-  }, 400)
-})
+    // B 站也在同一个按键上绑了长按倍速（300ms 就会把倍速改成 3 倍），
+    // 必须在按下瞬间取值，否则会把它的 3 倍当成原始倍速
+    keyBaseRate = video.playbackRate
+    quicker = true
+    pressTimer = setTimeout(() => {
+      pressTimer = null
+      startAccel(keyBaseRate)
+    }, ACCEL_DELAY)
+  },
+  true,
+)
 
-addEventListener('keyup', e => {
-  if (e.key !== toggleKey) return
-  if (!quicker) return
+addEventListener(
+  'keyup',
+  e => {
+    if (e.key !== toggleKey) return
+    if (!quicker) return
 
-  quicker = false
-
-  setTimeout(() => {
-    setSpeed(prePlaybackRate)
+    quicker = false
     clearTimeout(pressTimer)
     pressTimer = null
-  }, 400)
-})
+
+    restoreTimer = setTimeout(() => {
+      restoreTimer = null
+      stopAccel()
+    }, ACCEL_DELAY)
+  },
+  true,
+)
 
 function isPlayerArea(target) {
   const video = getVideo()
@@ -121,59 +222,70 @@ function isPlayerArea(target) {
   return player && player.contains(target)
 }
 
-document.addEventListener(
+// 全部在 window 捕获阶段拦截：内容脚本在 document_start 注入，先于页面 JS 注册，
+// 这样 stopImmediatePropagation 才能挡在 B 站播放器自己的右键逻辑之前
+addEventListener(
+  'pointerdown',
+  e => {
+    if (e.button !== 2) return
+    if (!isPlayerArea(e.target)) return
+    e.stopImmediatePropagation()
+  },
+  true,
+)
+
+addEventListener(
   'mousedown',
   e => {
     if (e.button !== 2) return
     if (!isPlayerArea(e.target)) return
-
-    const video = getVideo()
-    if (!video) return
+    if (!getVideo()) return
 
     e.stopImmediatePropagation()
     e.preventDefault()
 
-    rightClickPreRate = video.playbackRate
-    rightClickActive = true
-
-    video.play()
-    setSpeed(speedMode === 'custom' ? speed : rightClickPreRate * 2)
+    mouseAccel = startAccel()
   },
   true,
 )
 
-document.addEventListener(
+addEventListener(
   'mouseup',
   e => {
-    if (e.button !== 2) return
-    if (!rightClickActive) return
+    if (e.button !== 2 || !mouseAccel) return
 
     e.stopImmediatePropagation()
     e.preventDefault()
 
-    rightClickActive = false
-    setSpeed(rightClickPreRate)
+    stopAccel()
   },
   true,
 )
 
-document.addEventListener(
+// 松手时指针已在窗口外时收不到 mouseup，用这些事件兜底恢复倍速
+addEventListener(
+  'mouseleave',
+  () => {
+    if (mouseAccel) stopAccel()
+  },
+  true,
+)
+
+addEventListener('blur', cancelAccel)
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) cancelAccel()
+})
+
+addEventListener(
   'contextmenu',
   e => {
-    if (rightClickActive) {
-      e.stopImmediatePropagation()
-      e.preventDefault()
-    }
+    if (!mouseAccel) return
+    e.stopImmediatePropagation()
+    e.preventDefault()
   },
   true,
 )
-
-addEventListener('blur', () => {
-  if (rightClickActive) {
-    rightClickActive = false
-    setSpeed(rightClickPreRate)
-  }
-})
 
 // ========== 一键跳过功能 ==========
 
@@ -265,7 +377,7 @@ function initMenu(menu) {
     li.className = 'bpx-player-ctrl-playbackrate-menu-item'
     li.dataset.value = item.val
     li.textContent = item.name
-    li.onclick = () => setSpeed(item.val)
+    li.onclick = () => setUserSpeed(item.val)
     menu.insertAdjacentElement('afterbegin', li)
   })
 }
