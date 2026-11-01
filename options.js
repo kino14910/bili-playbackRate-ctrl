@@ -5,6 +5,26 @@ const DEFAULT_CONFIG = {
   speedList: '0.5, 1.0, 1.5, 2.0, 4.0, 8.0',
   skipTriggerKey: 'd',
   skipSeconds: 90,
+  theme: 'blue', // 'blue' 或 'pink'
+}
+
+const THEMES = ['blue', 'pink']
+let currentTheme = DEFAULT_CONFIG.theme
+
+function applyTheme(theme) {
+  currentTheme = THEMES.includes(theme) ? theme : DEFAULT_CONFIG.theme
+  document.documentElement.dataset.theme = currentTheme
+  THEMES.forEach(name => {
+    document
+      .getElementById(`theme-${name}`)
+      .setAttribute('aria-pressed', String(name === currentTheme))
+  })
+}
+
+function switchTheme(theme) {
+  if (theme === currentTheme) return
+  applyTheme(theme)
+  chrome.storage.sync.set({ theme: currentTheme })
 }
 
 function saveOptions() {
@@ -25,6 +45,7 @@ function saveOptions() {
     skipSeconds:
       parseInt(document.getElementById('skipSeconds').value, 10) ||
       DEFAULT_CONFIG.skipSeconds,
+    theme: currentTheme,
   }
 
   chrome.storage.sync.set(config, () => {
@@ -43,8 +64,15 @@ function restoreOptions() {
     document.querySelector(
       `input[name="speedMode"][value="${items.speedMode}"]`,
     ).checked = true
+    applyTheme(items.theme)
   })
 }
 
 document.addEventListener('DOMContentLoaded', restoreOptions)
 document.getElementById('save').addEventListener('click', saveOptions)
+document
+  .getElementById('theme-blue')
+  .addEventListener('click', () => switchTheme('blue'))
+document
+  .getElementById('theme-pink')
+  .addEventListener('click', () => switchTheme('pink'))

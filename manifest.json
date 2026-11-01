@@ -2,7 +2,7 @@
   "update_url": "https://clients2.google.com/service/update2/crx",
   "name": "bili-playbackRate-ctrl",
   "description": "哔哩哔哩视频播放速率控制器。Bilibili video playback rate controller.",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "manifest_version": 3,
   "icons": {
     "16": "icons/icon-16.png",

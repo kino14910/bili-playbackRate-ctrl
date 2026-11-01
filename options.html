@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 
 <head>
     <meta charset="UTF-8" />
@@ -9,58 +9,76 @@
 </head>
 
 <body>
-    <div class="container">
-
-        <h1>播放控制设置</h1>
+    <div class="app">
+        <header class="app-header">
+            <h1>
+                <span class="logo-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M7 3 4.5 1M17 3l2.5-2" />
+                        <rect x="2.5" y="5" width="19" height="14" rx="3.5" />
+                        <path d="M8 11v1.5M16 11v1.5" />
+                    </svg>
+                </span>
+                播放控制设置
+            </h1>
+            <div class="theme-switch" role="group" aria-label="主题颜色">
+                <button type="button" id="theme-blue" class="theme-swatch blue" title="蓝色主题" aria-label="哔哩哔哩蓝主题"
+                    aria-pressed="true"></button>
+                <button type="button" id="theme-pink" class="theme-swatch pink" title="粉色主题" aria-label="哔哩哔哩粉主题"
+                    aria-pressed="false"></button>
+            </div>
+        </header>
 
         <div class="card">
-            <div class="form-group">
-                <label for="triggerKey">触发按键（如 "x", "ArrowUp"）</label>
-                <input type="text" id="triggerKey" placeholder="非数字字母按键可以自行搜索">
+            <h2 class="card-title">加速设置</h2>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="triggerKey">触发按键</label>
+                    <input type="text" id="triggerKey" placeholder="如 x / ArrowUp" />
+                </div>
+                <div class="form-group">
+                    <label for="customSpeed">自定义倍速</label>
+                    <input type="number" id="customSpeed" step="0.1" min="0.1" max="16" value="1.5" />
+                </div>
             </div>
 
             <div class="form-group">
-                <label for="customSpeed">自定义倍速</label>
-                <input type="number" id="customSpeed" step="0.1" min="0.1" max="16" value="1.5">
-            </div>
-
-            <div class="form-group">
-                <label>倍速模式</label>
-                <div class="radio-group">
+                <span class="label">倍速模式</span>
+                <div class="form-row">
                     <label class="radio-option">
-                        <input type="radio" name="speedMode" value="custom" checked>
+                        <input type="radio" name="speedMode" value="custom" checked />
                         自定义倍速
                     </label>
                     <label class="radio-option">
-                        <input type="radio" name="speedMode" value="double">
+                        <input type="radio" name="speedMode" value="double" />
                         原速的2倍
                     </label>
                 </div>
             </div>
-            
             <div class="form-group">
-                <label>倍速按钮列表 (逗号分隔)</label>
-                <input type="text" id="speedList" placeholder="0.5,1,1.5,2,3,4,8">
+                <label for="speedList">倍速按钮列表（逗号分隔）</label>
+                <input type="text" id="speedList" placeholder="0.5, 1, 1.5, 2, 3, 4, 8" />
             </div>
         </div>
 
         <div class="card">
             <h2 class="card-title">跳过设置</h2>
-
-            <div class="form-group">
-                <label for="skipTriggerKey">跳过快捷键（如 "d", "j"）</label>
-                <input type="text" id="skipTriggerKey" placeholder="按键名称，如 d">
-            </div>
-
-            <div class="form-group">
-                <label for="skipSeconds">跳过时长（秒）</label>
-                <input type="number" id="skipSeconds" step="1" min="1" max="600" value="90">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="skipTriggerKey">跳过快捷键</label>
+                    <input type="text" id="skipTriggerKey" placeholder="如 d / j" />
+                </div>
+                <div class="form-group">
+                    <label for="skipSeconds">跳过时长（秒）</label>
+                    <input type="number" id="skipSeconds" step="1" min="1" max="600" value="90" />
+                </div>
             </div>
         </div>
-        
+
         <button id="save" class="button">保存设置</button>
         <div id="status" class="status"></div>
-        
     </div>
 
     <script src="options.js" type="module"></script>
