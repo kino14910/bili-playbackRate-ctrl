@@ -1,7 +1,6 @@
 const ACCEL_DELAY = 400
 
 let quicker = false
-let keyBaseRate = null
 let pressTimer = null
 let restoreTimer = null
 let toggleKey = 'ArrowRight'
@@ -99,6 +98,12 @@ addEventListener(
   true,
 )
 
+function getBaseRate(video) {
+  // ratechange 可能尚未处理，播放器的瞬时读数不一定是用户的基准倍速。
+  if (lockedVideo === video) return accelBaseRate ?? lockedRate
+  return video.playbackRate
+}
+
 function startAccel(base) {
   const video = getVideo()
   if (!video) return false
@@ -108,17 +113,10 @@ function startAccel(base) {
   pressTimer = null
   restoreTimer = null
 
-  // 上一次加速若没收到结束事件（如松手时指针已在窗口外），先恢复原始倍速，
-  // 否则会把加速后的倍速当成新的原始倍速
-  if (accelBaseRate !== null) {
-    base = accelBaseRate
-    stopAccel()
-  }
-  if (typeof base !== 'number') base = video.playbackRate
-
-  accelBaseRate = base
+  mouseAccel = false
+  accelBaseRate = base ?? getBaseRate(video)
   video.play()
-  lockRate(speedMode === 'custom' ? speed : base * 2)
+  lockRate(speedMode === 'custom' ? speed : accelBaseRate * 2)
   return true
 }
 
@@ -184,11 +182,14 @@ addEventListener(
 
     // B 站也在同一个按键上绑了长按倍速（300ms 就会把倍速改成 3 倍），
     // 必须在按下瞬间取值，否则会把它的 3 倍当成原始倍速
-    keyBaseRate = video.playbackRate
+    const base = getBaseRate(video)
+    // 快速再次按下时取消上一次松手的恢复，避免在本次长按中途降速。
+    clearTimeout(restoreTimer)
+    restoreTimer = null
     quicker = true
     pressTimer = setTimeout(() => {
       pressTimer = null
-      startAccel(keyBaseRate)
+      startAccel(base)
     }, ACCEL_DELAY)
   },
   true,
